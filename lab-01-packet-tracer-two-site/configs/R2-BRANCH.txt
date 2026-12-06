@@ -1,0 +1,70 @@
+! =====================================================================
+! R2-BRANCH  (Cisco 2911)  - branch router: router-on-a-stick, OSPF,
+!                            DHCP, SSH-only access. Internet goes via HQ.
+! Paste in global configuration mode:  enable -> configure terminal
+! =====================================================================
+hostname R2-BRANCH
+no ip domain-lookup
+ip domain-name lab.local
+enable secret LabEnable123!
+username admin privilege 15 secret LabPass123!
+service password-encryption
+banner motd # Authorized access only. Activity is logged. #
+!
+! ---------- DHCP pool (branch staff) ----------
+ip dhcp excluded-address 192.168.30.1 192.168.30.10
+ip dhcp pool BRANCH-STAFF
+ network 192.168.30.0 255.255.255.0
+ default-router 192.168.30.1
+ dns-server 8.8.8.8
+!
+! ---------- Trunk to SW2-BRANCH ----------
+interface GigabitEthernet0/0
+ description TRUNK to SW2-BRANCH Gi0/1
+ no ip address
+ no shutdown
+interface GigabitEthernet0/0.30
+ description VLAN 30 BRANCH-STAFF
+ encapsulation dot1Q 30
+ ip address 192.168.30.1 255.255.255.0
+interface GigabitEthernet0/0.99
+ description VLAN 99 MGMT
+ encapsulation dot1Q 99
+ ip address 192.168.199.1 255.255.255.0
+interface GigabitEthernet0/0.999
+ description VLAN 999 NATIVE (unused, no IP)
+ encapsulation dot1Q 999 native
+!
+! ---------- WAN link to HQ ----------
+interface GigabitEthernet0/1
+ description WAN to R1-HQ Gi0/1
+ ip address 10.0.0.2 255.255.255.252
+ no shutdown
+!
+! ---------- Routing (default route is learned from R1 via OSPF) ----------
+router ospf 1
+ router-id 2.2.2.2
+ network 192.168.30.0 0.0.0.255 area 0
+ network 192.168.199.0 0.0.0.255 area 0
+ network 10.0.0.0 0.0.0.3 area 0
+ passive-interface default
+ no passive-interface GigabitEthernet0/1
+!
+! ---------- Management plane ----------
+ip access-list standard VTY-ADMIN
+ permit 192.168.99.0 0.0.0.255
+ permit 192.168.199.0 0.0.0.255
+ permit 192.168.10.0 0.0.0.255
+crypto key generate rsa general-keys modulus 2048
+ip ssh version 2
+line console 0
+ login local
+ exec-timeout 10 0
+line vty 0 4
+ login local
+ transport input ssh
+ access-class VTY-ADMIN in
+ exec-timeout 10 0
+!
+end
+write memory

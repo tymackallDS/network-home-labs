@@ -1,0 +1,111 @@
+! =====================================================================
+! R1-HQ  (Cisco 2911)  - HQ router: router-on-a-stick, OSPF, DHCP,
+!                        NAT/PAT to the ISP, guest ACL, SSH-only access
+! Paste in global configuration mode:  enable -> configure terminal
+! Lab passwords only. Never reuse them on real gear.
+! =====================================================================
+hostname R1-HQ
+no ip domain-lookup
+ip domain-name lab.local
+enable secret LabEnable123!
+username admin privilege 15 secret LabPass123!
+service password-encryption
+banner motd # Authorized access only. Activity is logged. #
+!
+! ---------- DHCP pools (HQ VLANs) ----------
+ip dhcp excluded-address 192.168.10.1 192.168.10.10
+ip dhcp excluded-address 192.168.20.1 192.168.20.10
+ip dhcp pool STAFF
+ network 192.168.10.0 255.255.255.0
+ default-router 192.168.10.1
+ dns-server 8.8.8.8
+ip dhcp pool GUEST
+ network 192.168.20.0 255.255.255.0
+ default-router 192.168.20.1
+ dns-server 8.8.8.8
+!
+! ---------- Trunk to SW1-HQ (router-on-a-stick) ----------
+interface GigabitEthernet0/0
+ description TRUNK to SW1-HQ Gi0/1
+ no ip address
+ no shutdown
+interface GigabitEthernet0/0.10
+ description VLAN 10 STAFF
+ encapsulation dot1Q 10
+ ip address 192.168.10.1 255.255.255.0
+ ip nat inside
+interface GigabitEthernet0/0.20
+ description VLAN 20 GUEST
+ encapsulation dot1Q 20
+ ip address 192.168.20.1 255.255.255.0
+ ip nat inside
+ ip access-group GUEST-IN in
+interface GigabitEthernet0/0.99
+ description VLAN 99 MGMT
+ encapsulation dot1Q 99
+ ip address 192.168.99.1 255.255.255.0
+interface GigabitEthernet0/0.999
+ description VLAN 999 NATIVE (unused, no IP)
+ encapsulation dot1Q 999 native
+!
+! ---------- WAN link to the branch ----------
+interface GigabitEthernet0/1
+ description WAN to R2-BRANCH Gi0/1
+ ip address 10.0.0.1 255.255.255.252
+ ip nat inside
+ no shutdown
+!
+! ---------- Uplink to the ISP ----------
+interface GigabitEthernet0/2
+ description INTERNET to ISP Gi0/0
+ ip address 203.0.113.1 255.255.255.252
+ ip nat outside
+ no shutdown
+!
+! ---------- Routing ----------
+ip route 0.0.0.0 0.0.0.0 203.0.113.2
+router ospf 1
+ router-id 1.1.1.1
+ network 192.168.10.0 0.0.0.255 area 0
+ network 192.168.20.0 0.0.0.255 area 0
+ network 192.168.99.0 0.0.0.255 area 0
+ network 10.0.0.0 0.0.0.3 area 0
+ passive-interface default
+ no passive-interface GigabitEthernet0/1
+ default-information originate
+!
+! ---------- NAT overload (PAT) for every internal network ----------
+access-list 1 remark Internal networks allowed to reach the internet
+access-list 1 permit 192.168.0.0 0.0.255.255
+ip nat inside source list 1 interface GigabitEthernet0/2 overload
+!
+! ---------- Guest isolation: internet yes, internal networks no ----------
+ip access-list extended GUEST-IN
+ remark Allow DHCP requests from guests
+ permit udp any eq bootpc any eq bootps
+ remark Allow guests to ping their own gateway
+ permit icmp 192.168.20.0 0.0.0.255 host 192.168.20.1
+ remark Block guests from every private network
+ deny ip 192.168.20.0 0.0.0.255 192.168.0.0 0.0.255.255
+ deny ip 192.168.20.0 0.0.0.255 10.0.0.0 0.255.255.255
+ remark Everything else (the internet) is allowed
+ permit ip 192.168.20.0 0.0.0.255 any
+!
+! ---------- Management plane: SSH only, from admin networks only ----------
+ip access-list standard VTY-ADMIN
+ permit 192.168.99.0 0.0.0.255
+ permit 192.168.199.0 0.0.0.255
+ permit 192.168.10.0 0.0.0.255
+crypto key generate rsa general-keys modulus 2048
+ip ssh version 2
+line console 0
+ login local
+ exec-timeout 10 0
+line vty 0 4
+ login local
+ transport input ssh
+ access-class VTY-ADMIN in
+ exec-timeout 10 0
+!
+end
+write memory

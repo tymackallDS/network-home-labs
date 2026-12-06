@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Never commit real device configs, reports or firewall backups (they can hold secrets)
+lab-03-network-automation/backups/*.cfg
+lab-03-network-automation/health_report.csv
+config-*.xml
+*.xml.bak
+
+# Local secrets
+.env

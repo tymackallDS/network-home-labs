@@ -1,0 +1,17 @@
+# Devices to manage. Credentials are NOT stored here: set NET_USERNAME and
+# NET_PASSWORD environment variables, or the scripts will prompt you.
+devices:
+  # Cisco DevNet always-on IOS XE sandbox. Check developer.cisco.com/site/sandbox
+  # for the current hostname and login; they change from time to time.
+  - name: sandbox-iosxe
+    host: devnetsandboxiosxe.cisco.com
+    device_type: cisco_ios
+    port: 22
+
+  # Example lab routers in Cisco Modeling Labs (CML) Free. Uncomment and set your IPs.
+  # - name: r1
+  #   host: 192.168.56.11
+  #   device_type: cisco_ios
+  # - name: r2
+  #   host: 192.168.56.12
+  #   device_type: cisco_ios

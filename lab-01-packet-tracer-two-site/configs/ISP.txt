@@ -1,0 +1,17 @@
+! =====================================================================
+! ISP  (Cisco 2911)  - stands in for the internet. Loopback0 plays the
+!                      part of a public server (8.8.8.8).
+! It has no routes to the private 192.168.x.x networks on purpose:
+! HQ traffic only gets back because R1 translates it (PAT) to 203.0.113.1.
+! =====================================================================
+hostname ISP
+no ip domain-lookup
+interface GigabitEthernet0/0
+ description Customer link to R1-HQ Gi0/2
+ ip address 203.0.113.2 255.255.255.252
+ no shutdown
+interface Loopback0
+ description Pretend internet server
+ ip address 8.8.8.8 255.255.255.255
+end
+write memory

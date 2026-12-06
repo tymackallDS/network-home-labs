@@ -1,0 +1,8 @@
+! Security and operations baseline. One command per line, global config mode.
+! Every line must appear exactly like this in "show running-config" so the
+! script can confirm the change worked.
+ip ssh version 2
+login block-for 120 attempts 3 within 60
+logging buffered 16384
+ntp server 192.0.2.10
+no ip http server

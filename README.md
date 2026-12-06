@@ -6,7 +6,7 @@ Hands-on networking labs I'm building while studying for the CCNA (exam January 
 
 | Lab | Platform | What it covers | Status |
 |---|---|---|---|
-| [1. Two-site enterprise network](lab-01-packet-tracer-two-site/) | Cisco Packet Tracer | VLANs, trunking, inter-VLAN routing, OSPF, DHCP, NAT/PAT, ACLs, SSH, port security | In progress |
+| [1. Two-site enterprise network](lab-01-packet-tracer-two-site/) | Cisco Packet Tracer | VLANs, trunking, inter-VLAN routing, OSPF, DHCP, NAT/PAT, ACLs, SSH, port security | Built and tested |
 | [2. Segmented network with a firewall](lab-02-pfsense-firewall/) | pfSense in VirtualBox | Firewall zones (LAN/Guest/DMZ), stateful rules, port forwarding, logging, hardening | In progress |
 | [3. Network automation](lab-03-network-automation/) | Python + Netmiko, Cisco DevNet Sandbox | Config backups, safe config changes with verification, health checks, tests and CI | In progress |
 
@@ -33,4 +33,4 @@ Hands-on networking labs I'm building while studying for the CCNA (exam January 
 
 [Harbor Point Night Shift](https://github.com/tymackallDS/ccna-trouble-ticket): a free CCNA study game I built, with a simulated Cisco IOS CLI, hosted on AWS.
 
-*I used AI as a study partner and reviewer while planning these labs. Each lab is rebuilt and tested by me, and the verification output comes from my own builds.*
+*I used AI to help plan, build and document these labs, and I'm rebuilding each one by hand as part of my CCNA prep.*

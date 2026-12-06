@@ -47,7 +47,7 @@ flowchart LR
 4. **Configure each device** from the `configs/` folder. Click the device, open the CLI tab, then type `enable` and `configure terminal` and paste the file. Do it in this order: ISP, R1-HQ, R2-BRANCH, SW1-HQ, SW2-BRANCH.
    - Better for learning: type it yourself section by section and read the comments. Paste only to check your work.
 5. **Set every PC to DHCP** (Desktop tab, IP Configuration, DHCP). Each one should get an address within a few seconds.
-6. **Run the checks below.** Save the `.pkt` file into this folder when it all works.
+6. **Run the checks below.** The finished build is saved here as `two-site-network.pkt`; open it in Packet Tracer to compare with yours.
 
 > Packet Tracer quirks: if `crypto key generate rsa general-keys modulus 2048` is rejected, type `crypto key generate rsa` and answer `2048` when it asks. If a PC won't get an address after you turn on DHCP snooping, run `no ip dhcp snooping information option` on that switch again and renew the PC.
 

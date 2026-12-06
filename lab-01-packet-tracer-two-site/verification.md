@@ -1,45 +1,33 @@
 # Verification output
 
-Paste the real output from your build here after running each command from the README. Keep it short: the lines that prove it works.
+Results from the build in `two-site-network.pkt` (Packet Tracer 9.0.1).
 
-## SW1-HQ: show interfaces trunk
+## DHCP leases
 
-```
-(paste here)
-```
+| PC | VLAN | Address from DHCP | Gateway |
+|---|---|---|---|
+| PC0 (staff) | 10 | 192.168.10.11 | 192.168.10.1 |
+| PC1 (guest) | 20 | 192.168.20.11 | 192.168.20.1 |
+| PC2 (branch) | 30 | 192.168.30.11 | 192.168.30.1 |
 
-## R1-HQ: show ip ospf neighbor
-
-```
-(paste here)
-```
-
-## R2-BRANCH: show ip route
-
-```
-(paste here)
-```
-
-## R1-HQ: show ip nat translations
-
-```
-(paste here)
-```
-
-## R1-HQ: show access-lists
-
-```
-(paste here)
-```
+Each PC got the first address after the excluded range (.1 to .10), from the router for its own VLAN. That proves the access ports, trunks, DHCP snooping (trust on the uplink) and router subinterfaces all work.
 
 ## Test plan results
 
 | From | To | Expected | Result |
 |---|---|---|---|
-| PC-STAFF1 | 8.8.8.8 | Success | |
-| PC-BRANCH1 | 8.8.8.8 | Success | |
-| PC-STAFF1 | PC-BRANCH1 | Success | |
-| PC-GUEST1 | 8.8.8.8 | Success | |
-| PC-GUEST1 | PC-STAFF1 | Fails | |
-| PC-STAFF1 | SSH to SW1 192.168.99.2 | Success | |
-| PC-GUEST1 | SSH to SW1 192.168.99.2 | Fails | |
+| PC1 (guest) | 8.8.8.8 | Success | Success (first ping timed out during ARP, then replies, TTL 254) |
+| PC1 (guest) | 192.168.20.1 (gateway) | Success | Success, 2/2 |
+| PC1 (guest) | 192.168.10.11 (staff PC) | Fails | Blocked: "Destination host unreachable" from 192.168.20.1 (GUEST-IN ACL) |
+| PC2 (branch) | 8.8.8.8 | Success | Success, 3/3, TTL 253 (crossed R2, R1, then NAT to the ISP) |
+| PC2 (branch) | 192.168.10.11 (staff PC) | Success | Success across the OSPF WAN link (first ping timed out during ARP) |
+
+## Still to capture
+
+Paste the output of these the next time the lab is open:
+
+- `show ip ospf neighbor` on R1-HQ
+- `show ip route` on R2-BRANCH
+- `show ip nat translations` on R1-HQ (right after a ping to 8.8.8.8)
+- `show access-lists` on R1-HQ
+- `show interfaces trunk` on SW1-HQ

@@ -25,6 +25,10 @@ Hands-on networking labs I'm building while studying for the CCNA (exam January 
 - `verification.md` / `test-results.md`: real output proving it works
 - `troubleshooting.md`: problems I hit or caused on purpose, and how I fixed them
 
+## Interview prep
+
+[INTERVIEW.md](INTERVIEW.md) has how I explain each lab and answers to the questions interviewers usually ask.
+
 ## Related project
 
 [Harbor Point Night Shift](https://github.com/tymackallDS/ccna-trouble-ticket): a free CCNA study game I built, with a simulated Cisco IOS CLI, hosted on AWS.

@@ -1,0 +1,84 @@
+# Talking About These Labs in an Interview
+
+How to explain each lab, the questions interviewers tend to ask, and strong answers. Practice saying these out loud. Use your own words and your own build, especially what broke and how you fixed it.
+
+## The 30-second overview
+
+> "I'm studying for my CCNA, and rather than only reading, I built three labs that mirror real enterprise work. The first is a two-site Cisco network with VLANs, OSPF, NAT and ACLs. The second is a pfSense firewall separating a trusted LAN, a guest network and a DMZ. The third is a set of Python scripts that back up configs, push changes safely and check interface health over SSH. Each one has a test plan and break/fix scenarios, and the automation runs tests in GitHub Actions on every push."
+
+---
+
+## Lab 1: Two-site network (Packet Tracer)
+
+**Explain it:** "HQ and a branch connected over a point-to-point WAN link running OSPF. HQ has staff, guest and management VLANs on one switch, routed with router-on-a-stick. Everyone gets addresses from DHCP on the routers, and both sites reach the internet through PAT at HQ. Guests get internet only: an ACL blocks them from every private network. Devices are managed over SSH only, from admin networks only."
+
+**Questions you'll likely get:**
+
+- **Why router-on-a-stick and not a Layer 3 switch?**
+  It's the cheapest way to route between VLANs with one router port. In a bigger network I'd use a Layer 3 switch with SVIs for speed. Router-on-a-stick sends all inter-VLAN traffic over one link, which can become a bottleneck.
+
+- **Why a native VLAN of 999 with no hosts?**
+  Untagged traffic lands in the native VLAN. Using an unused VLAN instead of VLAN 1 helps prevent VLAN hopping (double tagging) and keeps stray untagged traffic away from real users.
+
+- **What makes two OSPF routers fail to become neighbors?**
+  Mismatched area, hello/dead timers, subnet or mask, MTU, authentication, or a duplicate router ID. Also a passive interface on the link. I check with `show ip ospf neighbor` and `show ip ospf interface`.
+
+- **Why does staff fail to ping a guest, if the ACL only filters guest traffic?**
+  The request reaches the guest, but the guest's reply comes in on the guest subinterface and hits the ACL's deny. ACLs aren't stateful, so return traffic is filtered like any other packet.
+
+- **Where do you place an extended ACL, and why?**
+  As close to the source as possible, so unwanted traffic is dropped before it crosses the network. I applied GUEST-IN inbound on the guest subinterface.
+
+- **What's the difference between NAT and PAT?**
+  Static NAT maps one private address to one public address. PAT (NAT overload) maps many private addresses to one public address using different source ports. That's what home routers and this lab use.
+
+- **What does DHCP snooping protect against?**
+  Rogue DHCP servers. Only trusted ports (here, the uplink) may send DHCP offers. It also builds a binding table that other features like Dynamic ARP Inspection use.
+
+## Lab 2: pfSense firewall (VirtualBox)
+
+**Explain it:** "A virtual firewall with three internal zones. LAN is trusted. Guest gets internet only. The DMZ hosts a web server that's published to the outside with a port forward, but it can never start connections into the LAN, so a compromised server can't move inward. Blocks are logged, and the firewall itself is hardened."
+
+**Questions you'll likely get:**
+
+- **What does stateful mean?**
+  The firewall tracks connections. If LAN starts a connection to the DMZ, the replies are allowed back automatically, even though DMZ has no rule allowing traffic to LAN. That's why LAN can browse the DMZ web server but the server can't start a connection to LAN.
+
+- **Why does rule order matter?**
+  Rules are checked top to bottom and the first match wins. If "allow guest to anything" sits above "block guest to private networks," the block never gets hit. I tested this on purpose in a break/fix ticket.
+
+- **What's a DMZ for?**
+  It holds servers that the internet must reach. Isolating them means that if one is compromised, the attacker still can't reach internal systems.
+
+- **Why did you turn off "Block private networks" on the WAN?**
+  In VirtualBox, the WAN side is itself a private network, so the firewall would block my port-forward test. On a real internet connection I'd leave it on, because private addresses shouldn't arrive from the internet.
+
+- **How did you harden the firewall?**
+  Changed the default admin login, made the web GUI HTTPS-only and reachable only from LAN, kept SSH off, password-protected the console, synced time with NTP so logs are accurate, and turned on logging for blocked traffic.
+
+## Lab 3: Network automation (Python)
+
+**Explain it:** "Three scripts that connect to Cisco devices over SSH with Netmiko. One backs up running configs and strips out secrets. One pushes a config change: it does a dry run by default, and when applied it re-reads the config to confirm the change before saving, then prints a before/after diff. The third flags interfaces that are enabled but down. Credentials come from environment variables, never the repo, and unit tests run in GitHub Actions on every push."
+
+**Questions you'll likely get:**
+
+- **Why automate this at all?**
+  Consistency and speed. Pushing the same baseline to 200 devices by hand is slow and error-prone. A script does it the same way every time, and the diff gives a record for change control.
+
+- **How do you keep credentials safe?**
+  They're read from environment variables or a prompt, never written into the code or the repo. Backups are redacted before they're saved, and `.gitignore` keeps backups and firewall configs out of Git.
+
+- **What if a change fails halfway through?**
+  The script verifies every line after pushing and only saves if all of them are there. Otherwise it reports FAILED and doesn't save, so a reload would bring back the last good config. Each device is handled on its own, so one failure doesn't stop the run.
+
+- **How did you test it without a router?**
+  With a fake connection object that behaves like Netmiko. The tests cover redaction, dry run vs. apply, a device that rejects a change, and the health report. Then I ran it against Cisco's DevNet sandbox for a real check.
+
+- **What would you add next?**
+  Config drift detection (compare today's backup with yesterday's), `show version` parsing to find devices that need patching, and trying the same tasks in Ansible.
+
+---
+
+## If they ask how you built these
+
+Be straightforward: "I designed and built them as part of my CCNA prep. I used AI as a study partner to review my configs and help structure the documentation, the way I'd use any reference, but I built and tested every lab myself, and the troubleshooting notes are from what actually broke." Then offer to walk through any part of it.

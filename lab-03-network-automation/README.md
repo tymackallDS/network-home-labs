@@ -23,11 +23,15 @@ flowchart LR
 
 ## Devices to practice on (free)
 
-- **Cisco DevNet Sandbox:** a free, always-on IOS XE router on the internet. You don't install anything. Get the current hostname and login from developer.cisco.com/site/sandbox (search "IOS XE"; they change from time to time) and put the hostname in `inventory.yaml`.
+- **Cisco DevNet Sandbox:** a free IOS XE router (Catalyst 8000V) on the internet. You don't install anything. Sign in at devnetsandbox.cisco.com, open the **"IOS XE on Catalyst 8000 Always-On"** tile and click **Launch**. After a minute or two, the **Quick Access** tab shows the hostname (currently `devnetsandboxiosxe.cisco.com`) and a username and password made just for your session.
   - It's shared with other people, so use it for **backups and health checks**. Only run `push_config.py --apply` on a device that's yours: a reserved sandbox or CML.
 - **Cisco Modeling Labs (CML) Free:** runs a few real Cisco routers on your PC. Use it for practicing changes.
 
 ## Run it (Windows)
+
+**Quickest way:** right-click `run-lab.ps1` and choose **Run with PowerShell**. It installs the packages, asks for the sandbox login, and runs the tests, a backup, a health check and a dry-run config push.
+
+Or step by step:
 
 ```powershell
 # one-time setup

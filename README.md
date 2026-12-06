@@ -33,4 +33,3 @@ Hands-on networking labs I'm building while studying for the CCNA (exam January 
 
 [Harbor Point Night Shift](https://github.com/tymackallDS/ccna-trouble-ticket): a free CCNA study game I built, with a simulated Cisco IOS CLI, hosted on AWS.
 
-*I used AI to help plan, build and document these labs, and I'm rebuilding each one by hand as part of my CCNA prep.*

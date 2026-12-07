@@ -74,6 +74,15 @@ How to explain each lab, the questions interviewers tend to ask, and strong answ
 
 **Questions you'll likely get:**
 
+- **Tell me about something that didn't work.**
+  My first run against Cisco's Catalyst 8000 sandbox failed with "TCP connection to device failed." Rather than guess, I worked up the layers. The unit tests passed, so the code was fine. The hostname resolved in DNS, so it wasn't a typo. The host didn't answer HTTPS either, so it wasn't just SSH being blocked. A second Cisco sandbox on the same network did answer, so my network was fine. That left the remote router itself being down. I switched to the Catalyst 9000 sandbox by changing one line in the inventory file, with no code changes. The script also handled the failure well: it reported which device failed and why, and carried on instead of crashing.
+
+- **Did you find any bugs when you ran it for real?**
+  Yes. When I read the first real backup, I found the TACACS+ server key was still in it. My redaction looked for words like "secret" and "password", but TACACS and RADIUS keys sit on a line that just starts with "key." A Type 7 key is reversible in seconds, so that's effectively a leaked shared secret. I fixed the redaction, added a unit test built from the exact lines on the real device, and regenerated the backup. The lesson: real data catches what made-up test data misses, and you check the output instead of assuming it worked.
+
+- **The script said "Authentication failed" but SSH by hand worked. How did you handle that?**
+  I wrote a small checker that asks the router which login methods it supports and tries each one separately. I also added a fallback to keyboard-interactive login, which is what the normal SSH client uses, and proved it with a test against a local SSH server. On the next run both methods were accepted, so I'm honest that I didn't confirm the root cause: most likely the password got mangled when pasted into a hidden prompt. I kept the checker because it answers "is it my credentials or my code?" in one step.
+
 - **Why automate this at all?**
   Consistency and speed. Pushing the same baseline to 200 devices by hand is slow and error-prone. A script does it the same way every time, and the diff gives a record for change control.
 

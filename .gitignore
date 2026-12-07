@@ -12,3 +12,7 @@ config-*.xml
 
 # Local secrets
 .env
+
+# Lab 3 local run files
+lab-03-network-automation/run-output*.txt
+lab-03-network-automation/run-inventory.yaml

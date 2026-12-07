@@ -1,10 +1,10 @@
 # Devices to manage. Credentials are NOT stored here: set NET_USERNAME and
 # NET_PASSWORD environment variables, or the scripts will prompt you.
 devices:
-  # Cisco DevNet always-on IOS XE sandbox. Check developer.cisco.com/site/sandbox
+  # Cisco DevNet "Catalyst 9000v Always On" sandbox. Check developer.cisco.com/sandbox
   # for the current hostname and login; they change from time to time.
   - name: sandbox-iosxe
-    host: devnetsandboxiosxe.cisco.com
+    host: devnetsandboxiosxec9k.cisco.com
     device_type: cisco_ios
     port: 22
 

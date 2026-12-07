@@ -80,8 +80,8 @@ def test_redact_removes_secrets_but_keeps_normal_lines():
     clean = redact(RUNNING_CONFIG)
     assert "$9$" not in clean
     assert "public" not in clean
-    assert "enable secret <removed>" in clean
-    assert "username admin privilege 15 secret <removed>" in clean
+    assert "enable secret 9 <removed>" in clean  # type number kept, secret removed
+    assert "username admin privilege 15 secret 9 <removed>" in clean
     assert "snmp-server community <removed>" in clean
     assert "service password-encryption" in clean  # not a secret
     assert " ip address 10.0.0.1 255.255.255.0" in clean  # indentation kept
@@ -187,3 +187,81 @@ def test_health_check_flags_up_down_and_writes_csv(inventory, tmp_path, capsys):
     lines = report.read_text().splitlines()
     assert lines[0] == "device,interface,ip,status,protocol"
     assert len(lines) == 1 + 8  # 4 interfaces x 2 devices
+
+
+def test_keyboard_interactive_fallback_logs_in():
+    """A device that only accepts keyboard-interactive (like DevNet's always-on sandboxes)."""
+    import socket
+    import threading
+
+    import paramiko
+
+    import netlab
+
+    key = paramiko.RSAKey.generate(1024)
+
+    class Server(paramiko.ServerInterface):
+        def get_allowed_auths(self, username):
+            return "keyboard-interactive,password"
+
+        def check_auth_password(self, username, password):
+            return paramiko.AUTH_FAILED  # password method always fails, as on the sandbox
+
+        def check_auth_interactive(self, username, submethods):
+            return paramiko.InteractiveQuery("", "", ("Password: ", False))
+
+        def check_auth_interactive_response(self, responses):
+            return paramiko.AUTH_SUCCESSFUL if responses == ["s3cret"] else paramiko.AUTH_FAILED
+
+    listener = socket.socket()
+    listener.bind(("127.0.0.1", 0))
+    listener.listen(2)
+    port = listener.getsockname()[1]
+
+    def serve():
+        for _ in range(2):
+            conn, _ = listener.accept()
+            t = paramiko.Transport(conn)
+            t.add_server_key(key)
+            t.start_server(server=Server())
+
+    threading.Thread(target=serve, daemon=True).start()
+
+    def login(client_class):
+        client = client_class()
+        client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        try:
+            client.connect("127.0.0.1", port=port, username="u", password="s3cret",
+                           look_for_keys=False, allow_agent=False, timeout=5)
+            return True
+        except paramiko.AuthenticationException:
+            return False
+        finally:
+            client.close()
+
+    assert login(paramiko.SSHClient) is False          # stock client: rejected
+    assert login(netlab._keyboard_interactive_client()) is True  # lab client: logged in
+
+
+def test_redact_tacacs_and_radius_keys():
+    """Found on a real Catalyst 9000 backup: the TACACS+ key slipped through."""
+    config = (
+        "tacacs server sandboxtacacs\n"
+        " address ipv4 10.0.0.5\n"
+        " key 7 030D480E050E351445\n"
+        "radius server r1\n"
+        " key 0 PlainTextKey\n"
+        "ip ssh pubkey-chain\n"
+        "  key-hash ssh-rsa AC64DAD4BA206A3449A5A8FD76F93903\n"
+        "crypto key generate rsa modulus 2048\n"
+        "username admin privilege 15 secret 9 $9$abc\n"
+    )
+    out = redact(config)
+    assert "030D480E050E351445" not in out
+    assert "PlainTextKey" not in out
+    assert "$9$abc" not in out
+    assert " key 7 <removed>" in out
+    assert "username admin privilege 15 secret 9 <removed>" in out
+    # Not secrets: left alone
+    assert "key-hash ssh-rsa AC64DAD4BA206A3449A5A8FD76F93903" in out
+    assert "crypto key generate rsa modulus 2048" in out

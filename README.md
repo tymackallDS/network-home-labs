@@ -8,7 +8,7 @@ Hands-on networking labs I'm building while studying for the CCNA (exam January 
 |---|---|---|---|
 | [1. Two-site enterprise network](lab-01-packet-tracer-two-site/) | Cisco Packet Tracer | VLANs, trunking, inter-VLAN routing, OSPF, DHCP, NAT/PAT, ACLs, SSH, port security | Built and tested |
 | [2. Segmented network with a firewall](lab-02-pfsense-firewall/) | OPNsense in VirtualBox | Firewall zones (LAN/Guest/DMZ), stateful rules, port forwarding, logging, hardening, automated testing | Built and tested (17/17) |
-| [3. Network automation](lab-03-network-automation/) | Python + Netmiko, Cisco DevNet Sandbox | Config backups, safe config changes with verification, health checks, tests and CI | In progress |
+| [3. Network automation](lab-03-network-automation/) | Python + Netmiko, Cisco DevNet Sandbox | Config backups, safe config changes with verification, health checks, tests and CI | Built and tested on a Catalyst 9000 |
 
 ## Skills
 

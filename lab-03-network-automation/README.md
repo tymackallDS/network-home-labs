@@ -1,6 +1,8 @@
 # Lab 3: Network Automation with Python and Netmiko
 
-Three Python tools that do common network operations jobs over SSH, against real Cisco IOS XE devices:
+**Status: built and tested against a real Cisco Catalyst 9000 (IOS XE 17.15) on 6 Dec 2026.** Output: [sample-run.md](sample-run.md). Problems hit along the way: [troubleshooting.md](troubleshooting.md).
+
+Three Python tools (plus a login checker) that do common network operations jobs over SSH, against real Cisco IOS XE devices:
 
 | Script | What it does | Real-world use |
 |---|---|---|
@@ -23,13 +25,15 @@ flowchart LR
 
 ## Devices to practice on (free)
 
-- **Cisco DevNet Sandbox:** a free IOS XE router (Catalyst 8000V) on the internet. You don't install anything. Sign in at devnetsandbox.cisco.com, open the **"IOS XE on Catalyst 8000 Always-On"** tile and click **Launch**. After a minute or two, the **Quick Access** tab shows the hostname (currently `devnetsandboxiosxe.cisco.com`) and a username and password made just for your session.
+- **Cisco DevNet Sandbox:** free IOS XE devices on the internet. You don't install anything. Sign in at developer.cisco.com/sandbox, find **"Catalyst 9000v Always On"** (or Catalyst 8000v) and click **Launch**. After a minute or two the sandbox page shows the hostname (`devnetsandboxiosxec9k.cisco.com`) and a username and password made just for your reservation.
   - It's shared with other people, so use it for **backups and health checks**. Only run `push_config.py --apply` on a device that's yours: a reserved sandbox or CML.
 - **Cisco Modeling Labs (CML) Free:** runs a few real Cisco routers on your PC. Use it for practicing changes.
 
 ## Run it (Windows)
 
-**Quickest way:** right-click `run-lab.ps1` and choose **Run with PowerShell**. It installs the packages, asks for the sandbox login, and runs the tests, a backup, a health check and a dry-run config push.
+**Quickest way:** double-click `run-lab.cmd` (or right-click `run-lab.ps1`, Run with PowerShell). It installs the packages, asks for the sandbox hostname and login, runs the tests, a backup, a health check and a dry-run config push, and saves the output to `run-output-<date>.txt`.
+
+**If a login fails** even though `ssh user@host` works, run `python scripts\ssh_auth_check.py --inventory inventory.yaml`. It shows which SSH login methods the device offers and which one accepts your credentials.
 
 Or step by step:
 
@@ -56,14 +60,14 @@ python -m pytest -q
 ## Safety built in
 
 - **No credentials in the repo.** They come from environment variables or a prompt.
-- **Backups are redacted.** Lines with `secret`, `password`, `community`, `key-string` or `pre-shared-key` have the value replaced with `<removed>`.
+- **Backups are redacted.** Values after `secret`, `password`, `community`, `key-string`, `pre-shared-key`, `server-key`, `auth-key` and TACACS+/RADIUS `key` lines are replaced with `<removed>` (the Cisco type number, like `7`, is kept). Public SSH key hashes and commands like `crypto key generate` are left alone.
 - **Dry run first.** `push_config.py` changes nothing without `--apply`.
 - **Verify, then save.** After pushing, it re-reads the config, and only saves (`write memory`) if every line is really there. Otherwise it reports FAILED.
 - **One bad device doesn't stop the run.** Each device succeeds or fails on its own, and the exit code is 1 if anything failed, so it works in scheduled jobs.
 
 ## Tests and CI
 
-`tests/test_scripts.py` uses a fake connection, so the logic is tested without a router: redaction, inventory parsing, dry run vs. apply, verification failure, and the health report. GitHub Actions runs the tests on every push (`.github/workflows/tests.yml` at the repo root).
+`tests/test_scripts.py` (14 tests) uses a fake connection, so the logic is tested without a router: redaction (including the TACACS+ key case found on a real device), inventory parsing, dry run vs. apply, verification failure, the health report, and keyboard-interactive login against a throwaway local SSH server. GitHub Actions runs the tests on every push (`.github/workflows/tests.yml` at the repo root).
 
 ## Ideas to extend it
 

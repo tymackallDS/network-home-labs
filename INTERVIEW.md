@@ -4,7 +4,7 @@ How to explain each lab, the questions interviewers tend to ask, and strong answ
 
 ## The 30-second overview
 
-> "I'm studying for my CCNA, and rather than only reading, I built three labs that mirror real enterprise work. The first is a two-site Cisco network with VLANs, OSPF, NAT and ACLs. The second is a pfSense firewall separating a trusted LAN, a guest network and a DMZ. The third is a set of Python scripts that back up configs, push changes safely and check interface health over SSH. Each one has a test plan and break/fix scenarios, and the automation runs tests in GitHub Actions on every push."
+> "I'm studying for my CCNA, and rather than only reading, I built three labs that mirror real enterprise work. The first is a two-site Cisco network with VLANs, OSPF, NAT and ACLs. The second is an OPNsense firewall separating a trusted LAN, a guest network and a DMZ. The third is a set of Python scripts that back up configs, push changes safely and check interface health over SSH. Each one has a test plan and break/fix scenarios, and the automation runs tests in GitHub Actions on every push. Now I'm adding a Windows Active Directory domain behind that firewall."
 
 ---
 
@@ -97,3 +97,27 @@ How to explain each lab, the questions interviewers tend to ask, and strong answ
 
 - **What would you add next?**
   Config drift detection (compare today's backup with yesterday's), `show version` parsing to find devices that need patching, and trying the same tasks in Ansible.
+
+## Lab 4: Active Directory (in progress)
+
+**Explain it:** "A small company domain behind the firewall from Lab 2. One Windows Server is the domain controller, DNS and DHCP. 150 users in five department OUs, built from a CSV with PowerShell. Access uses AGDLP: users in global groups, global groups in domain local groups, and permissions only on the domain local groups. Help desk has delegated rights to reset passwords and unlock accounts, and nothing else. There's a stricter password policy for IT staff, Group Policy for screen lock, a logon banner and mapped drives, and onboarding and offboarding scripts. Test scripts on the server and the client print PASS or FAIL, and I practiced eight common help desk tickets."
+
+**Questions you'll likely get:**
+
+- **A user is locked out. What do you do?**
+  Verify who they are, then check `Search-ADAccount -LockedOut` and unlock with `Unlock-ADAccount`. If it keeps happening, look at event 4740 on the DC to see which computer is sending the bad password. Usually it's an old phone or a saved credential.
+
+- **What's AGDLP and why use it?**
+  Accounts go in Global groups, Global groups go in Domain Local groups, and permissions go on the Domain Local groups. When someone changes departments you change one group membership instead of editing permissions on every folder, and you can see who has access by looking at groups.
+
+- **A PC can browse the internet but can't log in to the domain. What's wrong?**
+  Almost always DNS. The client is using a public DNS server, which can't find the domain's SRV records. Point it back at the DC (or DHCP), flush DNS and try again.
+
+- **Why didn't you make the help desk Domain Admins?**
+  Least privilege. Tier 1 needs to reset passwords and unlock accounts, so I delegated exactly that on the Users OU. If a help desk account is compromised, the attacker can't create admins or change Group Policy.
+
+- **Why a separate password policy for IT?**
+  IT accounts have more access, so they're a bigger target. A fine-grained policy gives them longer passwords and a tighter lockout without making all 150 users change their habits.
+
+- **A user moved departments but still can't get to their new share. Why?**
+  Group Policy follows the OU, but permissions follow groups. Moving the account changes which GPOs apply, but they also need to leave the old department group, join the new one, and log off and on so their Kerberos ticket picks up the new groups.

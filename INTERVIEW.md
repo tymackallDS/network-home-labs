@@ -35,7 +35,7 @@ How to explain each lab, the questions interviewers tend to ask, and strong answ
 - **What does DHCP snooping protect against?**
   Rogue DHCP servers. Only trusted ports (here, the uplink) may send DHCP offers. It also builds a binding table that other features like Dynamic ARP Inspection use.
 
-## Lab 2: pfSense firewall (VirtualBox)
+## Lab 2: OPNsense firewall (VirtualBox)
 
 **Explain it:** "A virtual firewall with three internal zones. LAN is trusted. Guest gets internet only. The DMZ hosts a web server that's published to the outside with a port forward, but it can never start connections into the LAN, so a compromised server can't move inward. Blocks are logged, and the firewall itself is hardened."
 
@@ -53,8 +53,14 @@ How to explain each lab, the questions interviewers tend to ask, and strong answ
 - **Why did you turn off "Block private networks" on the WAN?**
   In VirtualBox, the WAN side is itself a private network, so the firewall would block my port-forward test. On a real internet connection I'd leave it on, because private addresses shouldn't arrive from the internet.
 
+- **Why OPNsense instead of pfSense?**
+  Both come from the same code base and work the same way. OPNsense was a free direct download with frequent security updates. The skills carry over to any stateful firewall: zones, rule order, aliases, NAT and logging.
+
+- **Tell me about a problem you troubleshot.**
+  My PC couldn't reach the firewall GUI, but the firewall could ping my PC. Since traffic worked in one direction, the cabling and addressing were fine and the firewall's own filter was dropping inbound traffic. I disabled the packet filter from the console long enough to finish setup, and the wizard's apply loaded the correct LAN rules.
+
 - **How did you harden the firewall?**
-  Changed the default admin login, made the web GUI HTTPS-only and reachable only from LAN, kept SSH off, password-protected the console, synced time with NTP so logs are accurate, and turned on logging for blocked traffic.
+  Changed the default root password, kept management reachable only from the LAN, kept SSH off, and logged the block rules so dropped traffic shows up. Next steps are HTTPS for the GUI, a personal admin account instead of root, and a password on the console menu.
 
 ## Lab 3: Network automation (Python)
 
@@ -76,9 +82,3 @@ How to explain each lab, the questions interviewers tend to ask, and strong answ
 
 - **What would you add next?**
   Config drift detection (compare today's backup with yesterday's), `show version` parsing to find devices that need patching, and trying the same tasks in Ansible.
-
----
-
-## If they ask how you built these
-
-Be straightforward: "I designed and built them as part of my CCNA prep. I used AI as a study partner to review my configs and help structure the documentation, the way I'd use any reference, but I built and tested every lab myself, and the troubleshooting notes are from what actually broke." Then offer to walk through any part of it.

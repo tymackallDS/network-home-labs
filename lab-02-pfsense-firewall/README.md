@@ -117,6 +117,8 @@ Anything not passed is dropped by the default deny.
 
 ### 7. Build the test VMs (Alpine)
 
+Two options: set them up by hand as below, or use the self-configuring VMs in [`test-vms/`](test-vms/), which boot, configure themselves and run the whole test plan automatically.
+
 **DMZ web server** (adapter on Internal Network `lab-dmz`):
 
 ```sh
@@ -134,14 +136,15 @@ httpd -p 80 -h /www         # BusyBox web server
 
 - [x] Root password changed from the default during install.
 - [x] WAN has no management access; the GUI is reachable only from LAN.
-- [ ] **System, Settings, Administration:** switch the GUI to HTTPS, enable "Password protect the console menu", keep SSH off.
+- [x] **System, Settings, Administration:** "Password protect the console menu" on, SSH off.
+- [ ] Switch the GUI to HTTPS.
 - [ ] **System, Access, Users:** create a personal admin account and stop using `root` for daily work.
-- [ ] **Firewall, Settings, Advanced / Log Files:** log the default block rule, so dropped traffic is visible.
+- [x] **Firewall, Settings, Advanced:** log packets matched by the default block rule, so dropped traffic is visible.
 - [ ] **System, Configuration, Backups:** download a backup. **Don't commit it:** it contains password hashes. The repo's `.gitignore` blocks `config-*.xml`.
 
 ## Test it
 
-Record results in `test-results.md` with screenshots of the rules and the firewall log (Firewall, Log Files, Live View).
+**Result: 17 of 17 passed.** Full results, the firewall log and screenshots are in [test-results.md](test-results.md).
 
 | # | From | Test | Expected |
 |---|---|---|---|
@@ -162,10 +165,18 @@ Record results in `test-results.md` with screenshots of the rules and the firewa
 2. **The website is down.** Change the port forward target to 10.10.30.11. Find the cause with Firewall, Diagnostics, States and the live log.
 3. **Guests get an address but no websites load.** Disable GUEST rule 1. `ping 1.1.1.1` still works but `wget http://example.com` fails. Explain why (DNS).
 
-## Evidence to commit
+## Evidence
 
-- `screenshots/`: interfaces overview, each rules tab, the destination NAT rule, the live log showing blocks.
-- `test-results.md` filled in.
+| Screenshot | Shows |
+|---|---|
+| [01-interfaces-overview](screenshots/01-interfaces-overview.jpg) | All four zones up with their addresses |
+| [02-rules-guest](screenshots/02-rules-guest.jpg) | GUEST rules in order |
+| [03-rules-dmz](screenshots/03-rules-dmz.jpg) | DMZ rules in order |
+| [04-destination-nat](screenshots/04-destination-nat.jpg) | Port forward WAN :8080 to 10.10.30.10:80 |
+| [05-live-log-blocks](screenshots/05-live-log-blocks.jpg) | Guest's attempts on DMZ, LAN and the GUI being blocked |
+| [06-dmz-page-via-port-forward](screenshots/06-dmz-page-via-port-forward.jpg) | DMZ web page loaded from the Windows PC |
+| [07-dmz-web-test-results](screenshots/07-dmz-web-test-results.jpg) | DMZ server's test run: 6 of 6 pass |
+| [08-guest-client-test-results](screenshots/08-guest-client-test-results.jpg) | Guest client's test run: 9 of 9 pass |
 
 ## What I learned
 

@@ -59,8 +59,14 @@ How to explain each lab, the questions interviewers tend to ask, and strong answ
 - **Tell me about a problem you troubleshot.**
   My PC couldn't reach the firewall GUI, but the firewall could ping my PC. Since traffic worked in one direction, the cabling and addressing were fine and the firewall's own filter was dropping inbound traffic. I disabled the packet filter from the console long enough to finish setup, and the wizard's apply loaded the correct LAN rules.
 
+- **How did you test it?**
+  I wrote a test plan before building, with things that should work and things that should be blocked. Then I made two small Alpine Linux VMs that configure themselves at boot and run every test, printing PASS or FAIL. All 17 passed, and I checked the firewall log to confirm each block was made by the rule I intended. One test taught me something: the guest got .138 instead of .100, so my DMZ-to-guest ping hit an empty address. The log still proved the rule dropped it, but I changed the test to target an address that always exists.
+
+- **Why test things that should fail?**
+  A firewall that lets everything through passes every "does it work" test. Proving the blocks is the security half of the job.
+
 - **How did you harden the firewall?**
-  Changed the default root password, kept management reachable only from the LAN, kept SSH off, and logged the block rules so dropped traffic shows up. Next steps are HTTPS for the GUI, a personal admin account instead of root, and a password on the console menu.
+  Changed the default root password, kept management reachable only from the LAN (and proved guests can't reach it), kept SSH off, and logged the block rules so dropped traffic shows up. The console menu is password-protected. Next steps are HTTPS for the GUI and a personal admin account instead of root.
 
 ## Lab 3: Network automation (Python)
 

@@ -1,0 +1,18 @@
+#!/bin/sh
+. /root/common.sh
+log ""
+log "===== fw01 lab: GUEST client tests ($(date)) ====="
+ip4=$(ip -4 -o addr show eth0 | awk '{print $4}')
+log "eth0: $ip4 (from DHCP)   dns: $(awk '/nameserver/{print $2}' /etc/resolv.conf | tr '\n' ' ')"
+sleep 3
+check T3  "GUEST got a DHCP address in .100-.199"     ALLOWED sh -c "echo $ip4 | grep -qE '^10\.10\.20\.(1[0-9][0-9])/24$'"
+check T4a "GUEST -> internet ICMP (ping 1.1.1.1)"     ALLOWED ping -c 2 -W 3 1.1.1.1
+check T4b "GUEST -> DNS via firewall (nslookup)"      ALLOWED nslookup example.com 10.10.20.1
+check T4c "GUEST -> internet web (http example.com)"  ALLOWED wget -q -T 8 -O /dev/null http://example.com
+check T5  "GUEST -> own gateway (ping 10.10.20.1)"    ALLOWED ping -c 2 -W 2 10.10.20.1
+check T6  "GUEST -> DMZ web server 10.10.30.10"       BLOCKED wget -q -T 5 -O /dev/null http://10.10.30.10
+check T7  "GUEST -> firewall GUI 192.168.56.101"      BLOCKED wget -q -T 5 -O /dev/null http://192.168.56.101
+check T7b "GUEST -> firewall GUI on gateway 10.10.20.1" BLOCKED wget -q -T 5 -O /dev/null http://10.10.20.1
+check T7c "GUEST -> LAN admin PC 192.168.56.1 (ping)" BLOCKED ping -c 2 -W 2 192.168.56.1
+log "===== done: $(grep -c PASS $OUT) pass, $(grep -c ' FAIL' $OUT) fail ====="
+{ echo; cat $OUT; echo; } > /etc/issue

@@ -233,6 +233,8 @@ How the traffic flows: browser on Windows `localhost:8080` → VirtualBox forwar
 
 ## Part 10: Build the test VMs (Alpine)
 
+> **Shortcut:** once you've done this by hand once, the [`test-vms/`](test-vms/) folder has self-configuring versions that set themselves up and run every test in Part 11 at boot. Great for re-testing after a rule change.
+
 Both run straight from the Alpine ISO with no disk. Log in as `root` with no password. Anything you configure is lost on reboot, so leave them running until testing is done.
 
 ### DMZ web server
@@ -342,10 +344,11 @@ These make good interview stories: what the symptom was, how you narrowed it dow
 
 Add to `screenshots/`:
 
-- `01-interfaces-overview.png`
-- `02-rules-guest.png`, `03-rules-dmz.png`
-- `04-destination-nat.png`
-- `05-live-log-blocks.png`
-- `06-dmz-page-via-port-forward.png`
+- `01-interfaces-overview`
+- `02-rules-guest`, `03-rules-dmz`
+- `04-destination-nat`
+- `05-live-log-blocks`
+- `06-dmz-page-via-port-forward`
+- `07`/`08`: console output of each test VM
 
 Fill in `test-results.md`, add a few lines to "What I learned" in the README, then commit and push.

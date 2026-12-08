@@ -58,11 +58,11 @@ Check 'P5' "'CORP - Restrict Control Panel' on all non-IT OUs, not IT" {
     $nonIT = $Lab.Departments | Where-Object { $_ -ne 'IT' } | ForEach-Object { (Get-GPInheritance (Get-DeptOU $_)).GpoLinks.DisplayName -contains 'CORP - Restrict Control Panel' }
     $it = (Get-GPInheritance (Get-DeptOU 'IT')).GpoLinks.DisplayName -contains 'CORP - Restrict Control Panel'
     ($nonIT -notcontains $false) -and -not $it }
-Check 'P6' 'A drive-mapping GPO exists (built by hand)' { Get-GPO -All | Where-Object DisplayName -like '*Drive*' }
+Check 'P6' 'A drive-mapping GPO exists (08-Drive-Mappings.ps1)' { Get-GPO -All | Where-Object DisplayName -like '*Drive*' }
 
 # Shares
 foreach ($d in $Lab.Departments) {
-    Check "S-$d" "Share \\$($Lab.DCName)\$d: only $(Get-ShareGroup $d) has Modify, no inherited access" {
+    Check "S-$d" "Share \\$($Lab.DCName)\${d}: only $(Get-ShareGroup $d) has Modify, no inherited access" {
         $acl = Get-Acl (Join-Path $Lab.ShareRoot $d)
         $names = $acl.Access.IdentityReference.Value
         (Get-SmbShare $d) -and $acl.AreAccessRulesProtected -and

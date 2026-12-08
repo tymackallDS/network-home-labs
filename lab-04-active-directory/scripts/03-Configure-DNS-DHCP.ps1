@@ -23,7 +23,7 @@ if (-not (Get-DhcpServerInDC | Where-Object IPAddress -eq $Lab.DCAddress)) {
     Add-DhcpServerInDC -DnsName "$($Lab.DCName).$($Lab.DomainName)" -IPAddress $Lab.DCAddress
 }
 # Clears the "configuration not complete" flag in Server Manager
-Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\ServerManager\Roles\12' -Name ConfigurationState -Value 2
+Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\ServerManager\Roles\12' -Name ConfigurationState -Value 2 -ErrorAction SilentlyContinue
 
 if (-not (Get-DhcpServerv4Scope -ScopeId $Lab.ScopeNetwork -ErrorAction SilentlyContinue)) {
     Add-DhcpServerv4Scope -Name $Lab.ScopeName -StartRange $Lab.ScopeStart -EndRange $Lab.ScopeEnd `

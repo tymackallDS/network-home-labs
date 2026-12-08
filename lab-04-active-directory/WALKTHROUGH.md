@@ -140,7 +140,7 @@ icacls C:\Shares\Finance          # SYSTEM, Administrators, CORP\DL-Share-Financ
 .\07-Group-Policy.ps1
 ```
 
-Then build the drive mapping by hand, because Group Policy Preferences can't be created from PowerShell, and it's good practice in the editor:
+Then build the drive mapping. `08-Drive-Mappings.ps1` does it for you, but do it by hand at least once: it's good practice in the editor.
 
 1. **Group Policy Management**, right-click `CORP > Users`, **Create a GPO in this domain, and Link it here**, name it `CORP - Drive Mappings`.
 2. Edit it: **User Configuration > Preferences > Windows Settings > Drive Maps**, right-click, New, Mapped Drive.

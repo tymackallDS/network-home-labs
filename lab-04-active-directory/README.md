@@ -2,7 +2,7 @@
 
 A small company domain (`corp.mackall.lab`) built the way a help desk or junior sysadmin would run it: a Windows Server domain controller providing AD, DNS and DHCP, 150 users across five departments, department file shares, Group Policy, and delegated help desk rights. It sits on the LAN behind the OPNsense firewall from [Lab 2](../lab-02-pfsense-firewall/), so the two labs form one environment.
 
-**Status: in progress.** The design, scripts and test plan are written; the scripts haven't been run on a server yet. The build and test results come next.
+**Status: in progress.** DC01 passes all 35 server checks, and CLIENT01 is joined and passes all 16 user-side checks as a Finance user ([test-results.md](test-results.md)). Next: IT user, lockout, help desk delegation and onboarding/offboarding tests.
 
 **Skills shown:** Active Directory (OUs, users, groups, delegation), DNS, DHCP, Group Policy, NTFS and share permissions, the AGDLP group model, password and lockout policy (including fine-grained policy), PowerShell automation, onboarding/offboarding, and help desk troubleshooting.
 
@@ -75,11 +75,11 @@ corp.mackall.lab
 | `PSO-IT-Staff` (fine-grained) | `GG-IT` | 15+ characters, 60-day max age, history 24, lockout after 3 bad attempts for 30 minutes |
 | `CORP - Workstation Security` | OU=Workstations | Screen lock after 15 minutes idle; "authorized use only" logon banner |
 | `CORP - Restrict Control Panel` | HR, Finance, Sales, Operations OUs (not IT) | No Control Panel or Settings |
-| `CORP - Drive Mappings` (built by hand) | OU=Users | S: drive to the user's department share, targeted by group |
+| `CORP - Drive Mappings` (`08-Drive-Mappings.ps1`, or by hand) | OU=Users | S: drive to the user's department share, targeted by group |
 
 ## Scripts
 
-Run on DC01 in order, in an elevated PowerShell window. All settings live in [`scripts/Lab-Config.ps1`](scripts/Lab-Config.ps1). The scripts never contain passwords: they ask for them with hidden prompts.
+Run on DC01 in order, in an elevated PowerShell window. Steps 1-2 chain across restarts automatically, and `Build-All.ps1` runs the rest. All settings live in [`scripts/Lab-Config.ps1`](scripts/Lab-Config.ps1). The scripts never contain passwords: they ask for them with hidden prompts.
 
 | Script | Does |
 |---|---|
@@ -90,6 +90,9 @@ Run on DC01 in order, in an elevated PowerShell window. All settings live in [`s
 | `05-Password-Policies.ps1` | Domain policy and the IT fine-grained policy |
 | `06-File-Shares.ps1` | Department shares with NTFS permissions on DL groups only |
 | `07-Group-Policy.ps1` | Workstation security and Control Panel GPOs, linked to the right OUs |
+| `08-Drive-Mappings.ps1` | S: drive to each department share (Group Policy Preferences with item-level targeting by group) |
+| `Build-All.ps1` | Runs steps 3-8 and Test-DC in one go, logging to `C:\Lab4\build-log.txt` |
+| `Join-Domain.ps1` | On CLIENT01: checks DHCP/DNS came from the DC, sets the time zone, joins the domain |
 | `New-CorpUser.ps1` | Onboard one user (right OU, group, manager, one-time temporary password) |
 | `Disable-CorpUser.ps1` | Offboard: disable, scramble password, record and remove groups, move to Disabled Users |
 | `Test-DC.ps1` | PASS/FAIL checks of the whole server build |

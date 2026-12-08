@@ -29,6 +29,13 @@ $Lab.WorkstationOU = "OU=Workstations,$($Lab.RootOU)"
 $Lab.GroupsOU      = "OU=Groups,$($Lab.RootOU)"
 $Lab.DisabledOU    = "OU=Disabled Users,$($Lab.RootOU)"
 
+# Run a script automatically at the next administrator logon (used to chain the build across reboots)
+function Set-NextStep([string]$Script) {
+    $cmd = "powershell.exe -NoExit -ExecutionPolicy Bypass -File `"$PSScriptRoot\$Script`""
+    New-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce' -Name 'Lab4NextStep' -Value $cmd -PropertyType String -Force | Out-Null
+    Write-Host "After the restart and sign-in, $Script starts by itself."
+}
+
 function Get-DeptOU([string]$Department) { "OU=$Department,$($Lab.UsersOU)" }
 
 # Group naming (AGDLP): users go in Global groups (GG-), Global groups go in

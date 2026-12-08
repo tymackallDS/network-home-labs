@@ -11,6 +11,7 @@ Install-WindowsFeature AD-Domain-Services, DNS -IncludeManagementTools | Out-Nul
 # The Directory Services Restore Mode password is for recovering AD. Typed, never saved.
 $dsrm = Read-Host 'Choose a Directory Services Restore Mode (DSRM) password' -AsSecureString
 
+Set-NextStep 'Build-All.ps1'
 Import-Module ADDSDeployment
 Install-ADDSForest `
     -DomainName $Lab.DomainName `

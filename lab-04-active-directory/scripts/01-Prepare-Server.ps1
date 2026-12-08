@@ -23,6 +23,7 @@ New-NetIPAddress -InterfaceIndex $nic.ifIndex -IPAddress $Lab.DCAddress `
 Set-DnsClientServerAddress -InterfaceIndex $nic.ifIndex -ServerAddresses $Lab.Forwarders
 
 if ($env:COMPUTERNAME -ne $Lab.DCName) {
+    Set-NextStep '02-Promote-DC.ps1'
     Rename-Computer -NewName $Lab.DCName -Force
     Write-Host "Renamed to $($Lab.DCName). Rebooting in 10 seconds..."
     Start-Sleep 10

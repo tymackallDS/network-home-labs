@@ -180,4 +180,9 @@ httpd -p 80 -h /www         # BusyBox web server
 
 ## What I learned
 
-*(Fill in after building it yourself.)*
+- **Rule order is everything.** Rules match top to bottom and the first match wins. Allowing DNS and ping to the guest gateway had to sit above the block to private networks, or guests would lose DNS completely.
+- **One alias, one rule.** Putting every private range in a single `RFC1918` alias let one block rule keep guests away from the LAN, the DMZ and the firewall's own admin page. Test 7b showed that last part matters: the firewall's guest address is private too.
+- **Lab networks bend real-world defaults.** "Block private networks" on the WAN is right on a real internet link, but VirtualBox's NAT network is itself private, so it broke the port-forward test. I left it off here and documented why.
+- **Read the direction of a failure.** When the PC couldn't ping the firewall but the firewall could ping the PC, the network was fine and the firewall's own rules were the problem.
+- **Test the test.** Test 9 first aimed at an address no VM had (the guest leased .138, not .100). The log still showed the drop, but I changed the test to target the gateway, which always exists.
+- **Later lesson (from Lab 4):** this firewall's LAN interface was left on DHCP. It worked until the DHCP server changed, then the firewall picked up a new address and a bad default route. A firewall should always have a static address.

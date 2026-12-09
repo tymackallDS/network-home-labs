@@ -351,4 +351,4 @@ Add to `screenshots/`:
 - `06-dmz-page-via-port-forward`
 - `07`/`08`: console output of each test VM
 
-Fill in `test-results.md`, add a few lines to "What I learned" in the README, then commit and push.
+Record your results in `test-results.md`, then commit and push.

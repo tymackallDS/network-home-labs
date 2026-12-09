@@ -84,15 +84,24 @@ Run these and save the output in `verification.md`. It shows you know how to pro
 
 ## Break/fix tickets
 
-Practice troubleshooting like a real network job. Break one thing at a time, then find and fix it using only `show` commands. Write up each one in `troubleshooting.md` as symptom, commands used, root cause and fix.
+Practice troubleshooting like a real network job. Break one thing at a time, then find and fix it using only `show` commands. All six are done and written up in [troubleshooting.md](troubleshooting.md) with the real output: symptom, commands used, root cause, fix and how I confirmed it.
 
 1. **Branch is down.** On R2, change the WAN `network` statement to area 1. *Hint: `show ip ospf neighbor`, `show ip ospf interface`.*
-2. **Staff PCs get no address.** On SW1, run `switchport trunk allowed vlan remove 10` on Gi0/1. *Hint: `show interfaces trunk` and compare the allowed VLAN list.*
+2. **Branch PCs get no address.** On SW2, run `switchport trunk allowed vlan remove 30` on Gi0/1. *Hint: `show interfaces trunk` and compare the allowed VLAN list.*
 3. **Guests lost the internet.** On R1, remove the last line of GUEST-IN (`no permit ip 192.168.20.0 0.0.0.255 any` inside the ACL). *Hint: `show access-lists`; every ACL ends with an invisible "deny everything."*
 4. **No internet anywhere.** On R1, remove `ip nat outside` from Gi0/2. *Hint: `show ip nat translations` stays empty.*
-5. **Port is dead.** Plug a second switch into SW1 Fa0/1. *Hint: BPDU guard puts the port in err-disabled; `show interfaces status`.*
+5. **Port is dead.** Plug a second switch into SW2 Fa0/1 in place of the PC. *Hint: BPDU guard puts the port in err-disabled; `show interfaces status`.*
 6. **Guests can reach staff PCs.** Rebuild GUEST-IN with the `permit ip 192.168.20.0 0.0.0.255 any` line first. *Hint: ACLs stop at the first match, so the order of lines matters.*
 
 ## What I learned
 
-*(Fill this in after you build it, in your own words: what broke, what surprised you, what you'd do differently.)*
+- **The first ping often "fails" and that's normal.** Several first pings timed out, then the rest replied. The router had to ARP for the next hop before it could forward anything. Knowing that saved me from chasing a problem that wasn't there.
+- **TTL tells you the path.** Pings from the branch PC to 8.8.8.8 came back with TTL 253, one lower than from HQ (254), because they crossed R2, the WAN link and R1 before NAT. A quick way to confirm traffic took the route I expected.
+- **A blocked ping is a result, not a failure.** The guest PC getting "Destination host unreachable" from its own gateway when it tried the staff PC was the GUEST-IN ACL doing its job. Writing the test plan first, with the expected result for each line, made that obvious.
+- **DHCP proved the whole Layer 2 path.** Each PC got the first address after the excluded range from the right VLAN's pool. That one result confirmed the access ports, trunks, DHCP snooping trust on the uplink and the router subinterfaces all at once.
+- **Read the log first.** In the OSPF ticket the router named the problem outright: `mismatch area ID`. In the BPDU guard ticket it said exactly which port and why. Half the troubleshooting was reading what the device already said.
+- **"Up" isn't the same as "working."** The branch trunk stayed up and trunking while VLAN 30 was missing from its allowed list, so the PC got no address. `show interfaces trunk` shows the allowed list; the link lights don't.
+- **ACL order and the implicit deny cause opposite problems.** Deleting the last permit broke guest internet (everything fell to the hidden deny). Moving that permit to the top broke security silently: guests could reach staff, and only the match counters showed it.
+- **The kind of failure is a clue.** "Destination host unreachable" from the gateway meant the router refused the traffic (ACL). Plain timeouts meant packets left but nothing came back (NAT missing on the outside interface).
+- **Protection features working look like outages.** BPDU guard err-disabled the port the moment a switch appeared. The fix was removing the switch and resetting the port, not turning the protection off.
+- **Next time:** capture `show` output during the build instead of coming back for it; I filled the gaps in [verification.md](verification.md) before running the tickets.

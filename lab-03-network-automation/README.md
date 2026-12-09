@@ -77,4 +77,8 @@ python -m pytest -q
 
 ## What I learned
 
-*(Fill in after you run it against a real device.)*
+- **Real devices catch what test data misses.** The first real backup still contained a TACACS+ key, because my redaction only looked for words like `secret` and `password`. I fixed it and added a test built from the exact lines on the switch.
+- **Troubleshoot from the bottom up, even in code.** When the first sandbox wouldn't connect, I checked DNS, then whether the host answered on any port, then a second Cisco host. The problem was the remote router, not my script, and swapping devices only took an inventory change.
+- **Split "credentials" from "tooling."** When the script's login failed but manual SSH worked, testing the same account both ways narrowed it down. I added a login checker, but I didn't confirm the root cause, and the log says so instead of claiming a fix I couldn't prove.
+- **Never trust user input.** A pasted `https://` link broke the hostname, so the script now cleans the input and prints the host it will use.
+- **Dry runs make changes safer.** Showing the exact lines a change will add before pushing anything is the same idea as a change window at work: know what you're changing before you change it.

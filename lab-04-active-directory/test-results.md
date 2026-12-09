@@ -82,7 +82,7 @@ alewis's 30-minute lockout had already expired before the test ran, so H1 shows 
 
 ## Guest network to DC01 (Lab 2 guest-client, run 8 Dec 2026)
 
-The Lab 2 guest VM got four extra checks for this lab ([guest-client.start](../lab-02-pfsense-firewall/test-vms/guest-client.start)). It sits on the firewall's GUEST zone (10.10.20.0/24); DC01 is on the LAN.
+The Lab 2 guest VM got four extra checks for this lab ([guest-client.start](../lab-02-opnsense-firewall/test-vms/guest-client.start)). It sits on the firewall's GUEST zone (10.10.20.0/24); DC01 is on the LAN.
 
 ```
 T8   GUEST -> internet TCP 443 (nc tool works)   expect ALLOWED  got ALLOWED  PASS

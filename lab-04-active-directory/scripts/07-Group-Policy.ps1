@@ -6,8 +6,9 @@
         - logon banner (authorized use only)
     CORP - Restrict Control Panel (linked to every department OU except IT)
         - non-IT staff can't open Control Panel or Settings
-  The S: drive mapping is done by hand in the Group Policy editor (see WALKTHROUGH.md);
-  it uses Group Policy Preferences, which PowerShell can't create directly.
+  The S: drive mapping is a Group Policy Preference, which the GroupPolicy module can't
+  create, so 08-Drive-Mappings.ps1 writes its settings file directly (or build it by hand,
+  WALKTHROUGH.md Part 7).
 #>
 . "$PSScriptRoot\Lab-Config.ps1"
 $ErrorActionPreference = 'Stop'
@@ -43,4 +44,4 @@ foreach ($d in ($Lab.Departments | Where-Object { $_ -ne 'IT' })) {
 }
 
 Get-GPO -All | Where-Object DisplayName -like 'CORP*' | Format-Table DisplayName, GpoStatus, ModificationTime
-Write-Host 'Next: create the S: drive mapping GPO by hand (WALKTHROUGH.md, Part 7), then join CLIENT01.'
+Write-Host 'Next: 08-Drive-Mappings.ps1 creates the S: drive mapping GPO (or build it by hand, WALKTHROUGH.md Part 7).'

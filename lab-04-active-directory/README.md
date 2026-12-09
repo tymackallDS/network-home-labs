@@ -1,6 +1,6 @@
 # Lab 4: Active Directory Behind the Firewall
 
-A small company domain (`corp.mackall.lab`) built the way a help desk or junior sysadmin would run it: a Windows Server domain controller providing AD, DNS and DHCP, 150 users across five departments, department file shares, Group Policy, and delegated help desk rights. It sits on the LAN behind the OPNsense firewall from [Lab 2](../lab-02-pfsense-firewall/), so the two labs form one environment.
+A small company domain (`corp.mackall.lab`) built the way a help desk or junior sysadmin would run it: a Windows Server domain controller providing AD, DNS and DHCP, 150 users across five departments, department file shares, Group Policy, and delegated help desk rights. It sits on the LAN behind the OPNsense firewall from [Lab 2](../lab-02-opnsense-firewall/), so the two labs form one environment.
 
 **Status: built and tested. All 11 tests passed** ([test-results.md](test-results.md)), with 12 real problems found and fixed along the way ([troubleshooting.md](troubleshooting.md)).
 

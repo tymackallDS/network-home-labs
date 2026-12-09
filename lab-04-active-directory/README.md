@@ -2,7 +2,7 @@
 
 A small company domain (`corp.mackall.lab`) built the way a help desk or junior sysadmin would run it: a Windows Server domain controller providing AD, DNS and DHCP, 150 users across five departments, department file shares, Group Policy, and delegated help desk rights. It sits on the LAN behind the OPNsense firewall from [Lab 2](../lab-02-pfsense-firewall/), so the two labs form one environment.
 
-**Status: in progress.** DC01 passes all 35 server checks, and CLIENT01 is joined and passes all 16 user-side checks as a Finance user ([test-results.md](test-results.md)). Next: IT user, lockout, help desk delegation and onboarding/offboarding tests.
+**Status: built and tested. All 11 tests passed** ([test-results.md](test-results.md)), with 12 real problems found and fixed along the way ([troubleshooting.md](troubleshooting.md)).
 
 **Skills shown:** Active Directory (OUs, users, groups, delegation), DNS, DHCP, Group Policy, NTFS and share permissions, the AGDLP group model, password and lockout policy (including fine-grained policy), PowerShell automation, onboarding/offboarding, and help desk troubleshooting.
 
@@ -97,6 +97,7 @@ Run on DC01 in order, in an elevated PowerShell window. Steps 1-2 chain across r
 | `Disable-CorpUser.ps1` | Offboard: disable, scramble password, record and remove groups, move to Disabled Users |
 | `Test-DC.ps1` | PASS/FAIL checks of the whole server build |
 | `Test-Client.ps1` | PASS/FAIL checks on CLIENT01 as a domain user (GPOs, S: drive, share access) |
+| `Test-HelpDesk.ps1` | Acts as a help desk tech: unlock and reset must work, adding someone to an IT group must be denied |
 
 Step-by-step build instructions: [WALKTHROUGH.md](WALKTHROUGH.md). Break/fix practice: [tickets.md](tickets.md).
 
@@ -110,8 +111,31 @@ Step-by-step build instructions: [WALKTHROUGH.md](WALKTHROUGH.md). Break/fix pra
 | Client | `Test-Client.ps1` as an **IT** user | S: = `\\DC01\IT`, Control Panel allowed |
 | Lockout | 5 wrong passwords for a Sales user; 3 for an IT user | Sales locks on the 5th; IT locks on the 3rd (the PSO) |
 | Delegation | Help desk tech resets a password and unlocks an account | Works |
-| Delegation | Help desk tech tries to add a user to a group or create a user | Access denied |
+| Delegation | Help desk tech tries to add a user to an IT group | Access denied |
 | Onboard/offboard | Run both scripts | New user can log in and reach their share; disabled user can't log in and is in Disabled Users |
-| Firewall | From Lab 2's `guest-client`: reach DC01 (DNS, LDAP, SMB) | Blocked, logged by `GUEST: block all private networks` |
+| Firewall | From Lab 2's `guest-client`: reach DC01 (DNS, LDAP, SMB) | Blocked |
 
-Results go in [test-results.md](test-results.md).
+## Results
+
+| # | Test | Result |
+|---|---|---|
+| 1 | `Test-DC.ps1` on DC01 | **35 of 35** |
+| 2 | CLIENT01 joins, lands in OU=Workstations, logon banner shows | PASS |
+| 3 | `Test-Client.ps1` as Finance (ajones) | **16 of 16** |
+| 4 | `Test-Client.ps1` as IT (crogers) | **16 of 16** |
+| 5 | Sales user locks out | Locked at **5** bad passwords |
+| 6 | IT user locks out (stricter PSO) | Locked at **3** |
+| 7-8 | `Test-HelpDesk.ps1` as the help desk tech | **5 of 5**: unlock and reset work, adding to GG-IT denied |
+| 9 | Onboard Dana Price with `New-CorpUser.ps1` | Created as dprice2 (name taken), forced password change, **16 of 16** |
+| 10 | Offboard her with `Disable-CorpUser.ps1` | Disabled, groups recorded and removed, moved to Disabled Users, sign-in refused |
+| 11 | Lab 2 guest network to DC01 | DNS, LDAP and SMB all **blocked** (guest-client 13 of 13) |
+
+Details, output and screenshots: [test-results.md](test-results.md).
+
+## What went wrong (and how I found it)
+
+The full log is in [troubleshooting.md](troubleshooting.md). The ones worth asking me about:
+
+- **Two DHCP servers on one network.** The client got an address with no gateway. `ipconfig /all` showed the lease came from VirtualBox's own DHCP server (192.168.56.100), not the DC. Disabling it then broke the **firewall**, whose LAN interface had been on DHCP since Lab 2: it took an address from the DC and a default route pointing back into the LAN. Found by testing hop by hop, then fixed with a static LAN address.
+- **Time.** The DC lost a day while the VMs were paused; Windows refused to auto-correct a jump that big. After fixing it, the client was now out of step: users could sign in but Group Policy failed with *LDAP bind failed*, a classic Kerberos time-skew symptom.
+- **Offboarding gap.** A disabled user could still get back to an already-open session. Disabling blocks new sign-ins and tickets; real offboarding also signs the user out.

@@ -106,3 +106,43 @@ Real problems hit while building Lab 4, and how they were worked out.
 **Fix and result.** Retried as `CORP\eadams`: badPwdCount went to 2, then **LockedOut True at 5**. On that attempt Windows 11 still showed "Invalid credentials"; the "account is currently locked out" message appeared in the IT test. Either way, the DC is the place to confirm a lockout.
 
 **Takeaway.** "Locked out" and "wrong password" tickets both start with the same question: what does the DC show for badPwdCount and LockedOut?
+
+## 10. New hire couldn't log in: the username was already taken
+
+**Symptom.** After onboarding Dana Price with `New-CorpUser.ps1`, logging in as `CORP\dprice` with her temporary password failed: *"The user name or password is incorrect."*
+
+**Check.** `Get-ADUser dprice` returned **Danielle Price, OU=Sales**, created the night before by the bulk import, with badPwdCount 2.
+
+**Cause.** `dprice` already belonged to an existing employee. The script is written for this and created the new account as **dprice2**; I logged in with the name I expected instead of the one the script printed.
+
+**Fix.** Logged in as `CORP\dprice2`. Danielle's two bad attempts expired on their own, well under her lockout threshold.
+
+**Takeaway.** Read what the tool actually created. Name collisions are routine in real companies, which is why the script handles them, and why help desk confirms the username from AD before giving it to a new hire.
+
+## 11. Clock problems: the DC lost a day, then the client couldn't apply Group Policy
+
+**Symptom 1.** After the VMs sat overnight, DC01 showed **10:58 PM on Dec 7** when it was 6:40 PM on Dec 8.
+
+**Fix 1.** Pointed the DC at an internet time source:
+`w32tm /config /manualpeerlist:time.windows.com /syncfromflags:manual /reliable:yes /update`, then `Restart-Service w32time`.
+`w32tm /resync /force` refused: *"the required time change was too big."* Windows limits how far it will move a DC's clock automatically, so I set it by hand with `Set-Date` and the resync then worked.
+
+**Symptom 2.** The new hire's `Test-Client.ps1` was 14 of 16: Control Panel not blocked (G3) and no S: drive (G4). File share access passed, so her groups were right. `gpresult /r /scope user` said *"The user does not have RSoP data"*: user Group Policy had never run. `gpupdate /force` failed with *"Windows could not authenticate to the Active Directory service... (LDAP Bind function call failed)"* ([screenshot](screenshots/troubleshooting-gpupdate-ldap-bind-failed.png)).
+
+**Cause.** CLIENT01 still had the old, day-behind time it had synced from DC01. Kerberos rejects tickets when clocks are more than 5 minutes apart, so Group Policy couldn't bind to AD even though the user could sign in.
+
+**Fix 2.** Restarted CLIENT01; as a domain member it re-synced its clock from DC01 at startup. Signed in again as dprice2: **16 of 16**.
+
+**Takeaway.** Fixing the time on one machine broke another. "Users can log in but policies and drives don't apply, and gpupdate says LDAP bind failed" is a classic time-skew ticket. The DC with the PDC emulator role should always sync from a reliable outside source.
+
+## 12. A disabled user could still get to her desktop
+
+**Symptom.** Right after `Disable-CorpUser.ps1` disabled Dana Price (dprice2), getting back into her session on CLIENT01 still worked.
+
+**Check.** In her session, `$env:LOGONSERVER` showed `\\DC01`, but `klist` showed **Cached Tickets: (0)**. The logon server variable is set once when a session starts, so it came from her original sign-in before she was disabled. With no Kerberos tickets and none being issued, the session was cut off from domain resources.
+
+**Cause.** Her session had never been signed out. Disabling an account stops new sign-ins and new tickets; Windows can let someone back into an already-open session using credentials it remembers locally.
+
+**Result.** After signing her out, a fresh sign-in as `CORP\dprice2` was refused: *"Your account has been disabled. Please see your system administrator."*
+
+**Takeaway.** Offboarding should include ending the user's sessions (sign out or restart their PC), not only disabling the account. The script also scrambles the password, so remembered credentials stop working too.

@@ -4,7 +4,7 @@ How to explain each lab, the questions interviewers tend to ask, and strong answ
 
 ## The 30-second overview
 
-> "I'm studying for my CCNA, and rather than only reading, I built three labs that mirror real enterprise work. The first is a two-site Cisco network with VLANs, OSPF, NAT and ACLs. The second is an OPNsense firewall separating a trusted LAN, a guest network and a DMZ. The third is a set of Python scripts that back up configs, push changes safely and check interface health over SSH. Each one has a test plan and break/fix scenarios, and the automation runs tests in GitHub Actions on every push. Now I'm adding a Windows Active Directory domain behind that firewall."
+> "I'm studying for my CCNA, and rather than only reading, I built four labs that mirror real enterprise work. The first is a two-site Cisco network with VLANs, OSPF, NAT and ACLs. The second is an OPNsense firewall separating a trusted LAN, a guest network and a DMZ. The third is a set of Python scripts that back up configs, push changes safely and check interface health over SSH. Each one has a test plan and break/fix scenarios, and the automation runs tests in GitHub Actions on every push. The fourth is a Windows Active Directory domain behind that firewall: 150 users, Group Policy, delegated help desk rights and onboarding/offboarding scripts, with a Windows 11 client joined and tested."
 
 ---
 
@@ -98,9 +98,9 @@ How to explain each lab, the questions interviewers tend to ask, and strong answ
 - **What would you add next?**
   Config drift detection (compare today's backup with yesterday's), `show version` parsing to find devices that need patching, and trying the same tasks in Ansible.
 
-## Lab 4: Active Directory (in progress)
+## Lab 4: Active Directory
 
-**Explain it:** "A small company domain behind the firewall from Lab 2. One Windows Server is the domain controller, DNS and DHCP. 150 users in five department OUs, built from a CSV with PowerShell. Access uses AGDLP: users in global groups, global groups in domain local groups, and permissions only on the domain local groups. Help desk has delegated rights to reset passwords and unlock accounts, and nothing else. There's a stricter password policy for IT staff, Group Policy for screen lock, a logon banner and mapped drives, and onboarding and offboarding scripts. Test scripts on the server and the client print PASS or FAIL, and I practiced eight common help desk tickets."
+**Explain it:** "A small company domain behind the firewall from Lab 2. One Windows Server is the domain controller, DNS and DHCP. 150 users in five department OUs, built from a CSV with PowerShell. Access uses AGDLP: users in global groups, global groups in domain local groups, and permissions only on the domain local groups. Help desk has delegated rights to reset passwords and unlock accounts, and nothing else. There's a stricter password policy for IT staff, Group Policy for screen lock, a logon banner and mapped drives, and onboarding and offboarding scripts. Test scripts on the server and the client print PASS or FAIL. All 11 tests passed: 35 of 35 on the server, 16 of 16 on the client for both a Finance and an IT user, lockouts at 5 and 3, help desk delegation 5 of 5, onboarding and offboarding, and the guest network blocked from the DC."
 
 **Questions you'll likely get:**
 
@@ -121,3 +121,18 @@ How to explain each lab, the questions interviewers tend to ask, and strong answ
 
 - **A user moved departments but still can't get to their new share. Why?**
   Group Policy follows the OU, but permissions follow groups. Moving the account changes which GPOs apply, but they also need to leave the old department group, join the new one, and log off and on so their Kerberos ticket picks up the new groups.
+
+**What broke (have these ready):**
+
+- **"Tell me about a time you troubleshot a network problem."**
+  The domain join script stopped because the client's DNS wasn't the DC. `ipconfig /all` showed address .103, no gateway, and DHCP server 192.168.56.100: VirtualBox's own DHCP server was answering before my DC. I turned it off, and had to end its leftover process before the client got the right lease. That then broke internet for everything: the firewall's LAN had been left on DHCP since my firewall lab, so it picked up a new address from the DC and a default route pointing back into the LAN. I worked hop by hop: ping from the client, DNS straight to 1.1.1.1, then from the firewall itself, then `netstat -rn` showed the bad default route. Fix was a static LAN address and the right default route. Lesson: gateways and servers get static addresses.
+
+- **"Users can log in but their mapped drives and policies don't apply."**
+  That happened to me. `gpresult` said there was no policy data for the user, and `gpupdate /force` said LDAP bind failed. My DC's clock had jumped a day after I fixed it, and the client was still on the old time. Kerberos allows five minutes of difference, so Group Policy failed even though cached sign-in worked. Restarting the client re-synced its time from the DC and the tests went to 16 of 16.
+
+- **"An employee was let go. What do you do?"**
+  Disable the account, don't delete it. My script scrambles the password, records the groups in the description, removes them, and moves the account to a Disabled Users OU, all tied to the ticket number. I also learned in testing that a disabled user can get back into a session that's already open, so you sign them out or restart their PC too.
+
+- **"How do you know your help desk delegation works?"**
+  I tested it with the help desk account's own credentials, not the admin's. It could unlock and reset passwords, and adding someone to the IT group failed with "insufficient access rights." That failure is the pass.
+

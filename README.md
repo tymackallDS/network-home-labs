@@ -6,7 +6,7 @@ Hands-on networking and systems labs I built while studying for the CCNA (exam J
 
 | Lab | Platform | What it covers | Status |
 |---|---|---|---|
-| [1. Two-site enterprise network](lab-01-packet-tracer-two-site/) | Cisco Packet Tracer | VLANs, trunking, inter-VLAN routing, OSPF, DHCP, NAT/PAT, ACLs, SSH, port security | Built and tested |
+| [1. Two-site enterprise network](lab-01-packet-tracer-two-site/) | Cisco Packet Tracer | VLANs, trunking, inter-VLAN routing, OSPF, DHCP, NAT/PAT, ACLs, SSH, port security | Built and tested, 6 break/fix tickets |
 | [2. Segmented network with a firewall](lab-02-opnsense-firewall/) | OPNsense in VirtualBox | Firewall zones (LAN/Guest/DMZ), stateful rules, port forwarding, logging, hardening, automated testing | Built and tested (17/17) |
 | [3. Network automation](lab-03-network-automation/) | Python + Netmiko, Cisco DevNet Sandbox | Config backups, safe config changes with verification, health checks, tests and CI | Built and tested on a Catalyst 9000 |
 | [4. Active Directory behind the firewall](lab-04-active-directory/) | Windows Server 2022, Windows 11, VirtualBox | AD DS, DNS, DHCP, OUs and AGDLP groups, Group Policy, fine-grained password policy, help desk delegation, PowerShell onboarding/offboarding, help desk break/fix tickets | Built and tested (all 11 tests passed) |
